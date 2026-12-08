@@ -9,6 +9,6 @@ class Health(BaseModel):
 
 
 class Readiness(BaseModel):
-    status: Literal["not_ready"] = "not_ready"
-    forecast_artifacts: Literal["unavailable"] = "unavailable"
-    message: str = "Forecast artifacts are scheduled for the forecasting milestone."
+    status: Literal["not_ready", "ready"] = "not_ready"
+    forecast_artifacts: Literal["unavailable", "available"] = "unavailable"
+    message: str = "No offline forecast artifact is configured. Seasonal forecasting is available for eligible histories."

@@ -4,7 +4,7 @@ export interface Health {
 }
 
 export interface Readiness {
-  status: 'not_ready';
-  forecast_artifacts: 'unavailable';
+  status: 'not_ready' | 'ready';
+  forecast_artifacts: 'unavailable' | 'available';
   message: string;
 }

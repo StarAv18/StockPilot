@@ -6,6 +6,7 @@ import './style.css';
 import { readStatus } from './api/status';
 import { navigation } from './components/navigation';
 import { Overview } from './pages/Overview';
+import { Forecasts } from './pages/Forecasts';
 import { Data } from './pages/Data';
 import { openWorkspace, removeWorkspace, RequestError, workspaceKey } from './api/workspaces';
 import type { Workspace } from './types/workspace';
@@ -105,7 +106,8 @@ function App() {
           setWorkspaceAttempt(workspaceAttempt + 1);
         }}>Retry</button>}</div>}
         {page.path === '/' ? <Overview workspace={workspace} /> : page.path === '/data' ?
-          <Data workspace={workspace} restoring={restoring || resetting} onChange={useWorkspace} onBusy={setLoadingData} /> : <>
+          <Data workspace={workspace} restoring={restoring || resetting} onChange={useWorkspace} onBusy={setLoadingData} /> : page.path === '/forecasts' ?
+          <Forecasts key={workspace?.id} workspace={workspace} restoring={restoring} /> : <>
           <div className="heading"><div><h1>{page.title}</h1><p>{page.description}</p></div></div>
           <section className="card detail">
             <span className="tile"><page.icon size={21} /></span>

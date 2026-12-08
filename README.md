@@ -15,7 +15,7 @@ uv sync --locked
 STOCKPILOT_DIST=../frontend/dist uv run uvicorn app.main:app --host 0.0.0.0 --port 8100
 ```
 
-Open http://localhost:8100. GET /health returns HTTP 200. GET /ready returns HTTP 503 while forecast artifacts are unavailable. Start Vite with `npm run dev` from frontend for hot reload, keeping Uvicorn on 8100.
+Open http://localhost:8100. GET /health returns HTTP 200. GET /ready returns HTTP 503 without a configured forecast artifact. Start Vite with `npm run dev` from frontend for hot reload, keeping Uvicorn on 8100.
 
 ## Verify
 
@@ -56,3 +56,18 @@ docker --host unix:///var/run/docker.sock run --rm -p 3000:8000 stockpilot
 Open **Data** and choose **Load demo** or upload a sales CSV and optional operations CSV. The [data dictionary](data/README.md) documents both schemas, the synthetic generator and local M5 preprocessing. Workspaces expire after one hour and are scoped to the browser session.
 
 [Day 2 desktop screenshot](docs/screenshots/day-02-data-desktop.png) · [Day 2 mobile screenshot](docs/screenshots/day-02-data-mobile.png) · [Day 2 learning chapter](learning/DAY_02.md)
+
+## Forecasting milestone
+
+With Python 3.11 and the locked backend dependencies installed, train the seeded demo model offline. Set the artifact path before starting the API:
+
+```sh
+cd backend
+uv run --locked python -m app.forecasting.training --output ../data/processed/forecast/demo.json
+STOCKPILOT_FORECAST_ARTIFACT=../data/processed/forecast/demo.json \
+  STOCKPILOT_DIST=../frontend/dist uv run --locked uvicorn app.main:app --host 0.0.0.0 --port 8100
+```
+
+Load the demo on Data, then open Forecasts and select a SKU/location and a 7-, 14-, or 28-day horizon. The API applies the configured LightGBM artifact to the matching demo input hash. With no matching artifact, the API uses seasonal naive with empirical intervals when history permits. The readiness endpoint returns 200 with a loaded offline artifact and 503 without one. Use /health for the platform liveness probe.
+
+For authorized local M5 evaluation after preprocessing, add `--sales ../data/processed/m5/m5_sales.csv` and use a separate output such as `../data/processed/forecast/m5.json`. Keep M5 data and artifacts local. The JSON bundle contains the LightGBM model texts, model card and per-lead metrics. The [Day 3 chapter](learning/DAY_03.md) documents the split, results and limitations.

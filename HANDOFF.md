@@ -1,6 +1,6 @@
 # Handoff
 
-Repository root is /workspace/stockpilot. The build brief is StockPilot_Codex_Build_Spec.pdf under the workspace attachments directory. No historical or operational dataset is present. The original research handbook cited by the PDF was not attached.
+Repository root is /workspace/StockPilot in the current cloud workspace. The build brief is StockPilot_Codex_Build_Spec.pdf under the workspace attachments directory. The approved local M5 inputs and derived artifacts are in Git-ignored data directories when present. Use the seeded demo for a clean checkout. The original research handbook cited by the PDF was not attached.
 
 - `frontend/src` contains the React routes, status client and dashboard styling.
 - `backend/app` contains FastAPI routing and Pydantic schemas.
@@ -9,4 +9,4 @@ Repository root is /workspace/stockpilot. The build brief is StockPilot_Codex_Bu
 - `learning` holds the first learning chapter and handbook index.
 - `Dockerfile`, `render.yaml` and `.github/workflows/ci.yml` hold deployment and CI configuration.
 
-Use `git rev-parse HEAD` to resolve the active snapshot. Run the commands in README.md. Day 2 uses the seeded synthetic fallback. Review data/README.md for M5 acquisition and evidence. The next milestone after owner approval is Day 3 forecasting. The repository and Render service are connected. See PROJECT_STATE.md for links and hosted verification evidence.
+Use `git rev-parse HEAD` to resolve the active snapshot. Follow README.md to train the demo artifact and start the forecasting API. Local M5 training is documented in the Day 3 learning chapter. The next authorized milestone is Day 4 inventory policy, protection-period demand paths, CP-SAT and simulation. See PROJECT_STATE.md for tested outcomes and hosted deployment history.

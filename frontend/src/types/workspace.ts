@@ -66,3 +66,39 @@ export interface CsvIssue {
   column: string;
   message: string;
 }
+
+export interface ForecastPoint {
+  date: string;
+  p10: number;
+  p50: number;
+  p90: number;
+}
+
+export interface ForecastMetrics {
+  n: number;
+  mae: number;
+  seasonal_mae: number;
+  moving_average_mae: number;
+  pinball: number[];
+  coverage: number;
+  calibration: number[];
+}
+
+export interface ForecastResult {
+  source: string;
+  horizon: number;
+  series: {
+    as_of: string;
+    method: string;
+    version: string;
+    points: ForecastPoint[];
+  }[];
+  evaluation: {
+    source: string;
+    train_end: string;
+    validation_end: string;
+    test_end: string;
+    aggregate: ForecastMetrics;
+    by_horizon: Record<string, ForecastMetrics>;
+  } | null;
+}

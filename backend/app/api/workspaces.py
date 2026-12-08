@@ -9,6 +9,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
+from app.forecasting.service import forecast_series
+from app.schemas.forecast import Evaluation, ForecastRequest, ForecastResponse
 from app.schemas.workspace import SeriesDetail, Summary
 from app.services.demo import SEED, demo_data
 from app.services.sales import MAX_BYTES, DataError, fingerprint, parse_operations, parse_sales
@@ -171,3 +173,37 @@ async def delete(request: Request, workspace_id: str):
     check_origin(request)
     item = owned(request, workspace_id)
     del store(request).entries[item.summary.id]
+
+
+@router.post("/{workspace_id}/forecast", response_model=ForecastResponse)
+async def forecast(request: Request, workspace_id: str, inputs: ForecastRequest):
+    check_origin(request)
+    item = owned(request, workspace_id)
+    sku_ids = set(inputs.sku_ids)
+    keys = [key for key in item.rows if key[0] in sku_ids and
+            (inputs.location_id is None or key[1] == inputs.location_id)]
+    if {key[0] for key in keys} != sku_ids:
+        raise WorkspaceError(404, "series_missing", "Requested series is unavailable in this workspace.")
+    if len(keys) > 20:
+        raise WorkspaceError(422, "too_many_series", "Forecast at most 20 series per request.")
+    artifact = request.app.state.forecast_artifact
+    if artifact and (artifact.card["source"] != item.summary.source or
+                     artifact.card["input_sha256"] != item.summary.input_hash):
+        artifact = None
+
+    def compute():
+        return [forecast_series(item.rows[key], key, inputs.horizon, artifact) for key in keys]
+
+    slots = request.app.state.forecast_slots
+    if slots.locked():
+        raise WorkspaceError(429, "forecast_busy", "Forecast capacity reached. Try again shortly.")
+    async with slots:
+        try:
+            results = await run_in_threadpool(compute)
+        except ValueError as error:
+            raise WorkspaceError(422, "insufficient_history", str(error)) from None
+    evaluation = Evaluation.model_validate({**artifact.card, **artifact.metrics}) if artifact else None
+    return ForecastResponse(
+        source=item.summary.source, input_hash=item.summary.input_hash,
+        horizon=inputs.horizon, series=results, evaluation=evaluation,
+    )

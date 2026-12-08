@@ -12,3 +12,9 @@
 
 - The unauthenticated Kaggle M5 download returned HTTP 401. Checked for supplied files and configured credentials and found neither. Used the seeded synthetic fallback, and tested the M5 conversion against a local fixture.
 - The initial Vite production build emitted a JavaScript chunk size warning after adding Recharts. Split the chart library into a lazy-loaded module so the basic shell and data controls load independently.
+
+## Day 3 verification
+
+- The first focused forecast browser capture could navigate before demo creation finished because it waited for text that was visible in the empty Data page. It now waits for the successful demo-loaded message. The rerun passed in both artifact and fallback modes.
+- A screenshot taken during chart animation showed only part of the historical line and forecast band. The chart now renders without draw animation, the browser check asserts that the forecast band is visible, and both viewport captures were regenerated.
+- The first Docker health attempt connected before Uvicorn was ready. The bounded readiness retry succeeded and the subsequent forecast request returned 28 LightGBM points.

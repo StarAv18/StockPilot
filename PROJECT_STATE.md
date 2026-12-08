@@ -38,3 +38,12 @@ Data demo, CSV validation, forecast training and evaluation, optimisation, simul
 - `cd backend && uv run --locked python -m pytest` passed 34 checks. `cd frontend && npm ci && npm run test && npm run build` passed all three unit checks and built the production assets.
 - `cd frontend && CAPTURE_SCREENSHOTS=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npx playwright test` passed all five browser checks, including a second browser context's denied access, malformed replacement, template download, navigation, refresh, reset and mobile width.
 - Forecast artifacts remain unavailable. Day 3 is the next gated milestone.
+
+## Day 3 gate
+
+- Implemented the 7-, 14- and 28-day workspace forecast API and Forecasts page. The chart shows historical units, P50 and the P10–P90 band. The evaluation table shows aggregate and selected lead metrics from the matching offline artifact.
+- Trained two offline bundles. The seeded demo is used for the app, and the authorized 20-series M5 evaluation is local. Both holdouts contain 8,120 origin/lead targets. Demo LightGBM P50 MAE was 3.051 units, versus 3.667 seasonal naive and 3.828 moving average. M5 MAE was 0.670, versus 0.952 and 0.808. Empirical coverage was 72.9% and 90.3%, respectively, for nominal 80% intervals.
+- Backend pytest passed 40 checks, frontend Vitest passed three, the TypeScript/production build passed, and six Playwright checks passed with the fallback configuration. The focused browser check also passed against the real LightGBM artifact and captured desktop and 390-pixel mobile screenshots.
+- The Cloud CA Docker build passed. With a read-only synthetic artifact mounted, the container returned 200 from /health and /ready, served the Forecasts SPA route, and returned all 28 LightGBM forecast leads and held-out metrics.
+- Uploaded histories use seasonal naive with empirical residuals or receive an insufficient-history error. The current gate was verified locally. No Day 3 hosted CI or Render deployment was run.
+- [Evaluation methodology and reproduction](learning/DAY_03.md) · [Desktop](docs/screenshots/day-03-forecast-desktop.png) · [Mobile](docs/screenshots/day-03-forecast-mobile.png)

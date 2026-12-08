@@ -23,3 +23,7 @@ Keep schema validation and session ownership at the API boundary. Route validate
 The workspace routes parse bounded multipart requests and validate canonical sales and optional operations before mutating in-memory state. Session ownership combines an unguessable workspace ID with an independent HttpOnly SameSite cookie. The store caps total rows and workspace count, evicts expired records, and swaps an active workspace only when replacement succeeds. Reads return source and validation summaries and bounded pages of historical sales. Production access logging is disabled so upload-series query strings do not appear in Uvicorn access logs.
 
 The Data and Overview routes share a historical chart. Missing observations produce gaps at their actual calendar positions. The chart library loads when history is available. M5 preprocessing runs locally, and the public demo uses deterministically simulated data.
+
+## Implemented on Day 3
+
+The offline trainer sends chronological sales windows and direct-lead features to three LightGBM quantile models, compares them against two baselines, and writes metrics and model provenance beside the serialized trees in a local JSON bundle. The runtime loads a configured artifact once. Session ownership and the source/hash match guard forecasts. Uploaded or unmatched histories fall back to seasonal naive with empirical residual intervals. The Forecasts page fetches recent observations and the requested leads in parallel.

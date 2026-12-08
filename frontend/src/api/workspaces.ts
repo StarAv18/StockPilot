@@ -1,4 +1,4 @@
-import type { CsvIssue, SeriesDetail, SeriesInfo, Workspace } from '../types/workspace';
+import type { CsvIssue, ForecastResult, SeriesDetail, SeriesInfo, Workspace } from '../types/workspace';
 
 const base = '/api/v1/workspaces';
 export const workspaceKey = 'stockpilot.workspace';
@@ -39,4 +39,13 @@ export function createWorkspace(old: string | undefined, body?: FormData) {
 
 export function removeWorkspace(id: string) {
   return request<void>(`/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function getForecast(id: string, series: SeriesInfo, horizon: number, signal: AbortSignal) {
+  return request<ForecastResult>(`/${encodeURIComponent(id)}/forecast`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sku_ids: [series.sku_id], location_id: series.location_id, horizon }),
+    signal,
+  });
 }
