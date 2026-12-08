@@ -9,4 +9,4 @@ Repository root is /workspace/StockPilot in the current cloud workspace. The bui
 - `learning` holds the learning chapters and handbook index.
 - `Dockerfile`, `render.yaml` and `.github/workflows/ci.yml` hold deployment and CI configuration.
 
-Use `git rev-parse HEAD` to resolve the active snapshot. Follow README.md to train the demo artifact and start the forecasting API. Local M5 training is documented in the Day 3 learning chapter. The next milestone, pending approval, is Day 4 inventory policy, protection-period demand paths, CP-SAT and simulation. See PROJECT_STATE.md for tested outcomes and hosted deployment history.
+Use `git rev-parse HEAD` to resolve the active snapshot. Follow README.md to train the demo artifact and start the forecasting API. Local M5 training is documented in the Day 3 learning chapter. The local release includes inventory planning, scenarios, benchmarks and exports. Check the release checklist in PROJECT_STATE.md for publication and hosted smoke status. See PROJECT_STATE.md for tested outcomes and hosted deployment history.

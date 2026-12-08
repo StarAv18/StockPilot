@@ -6,6 +6,7 @@ import './style.css';
 import { readStatus } from './api/status';
 import { navigation } from './components/navigation';
 import { Overview } from './pages/Overview';
+import { InventoryPage } from './pages/Inventory';
 import { Forecasts } from './pages/Forecasts';
 import { Data } from './pages/Data';
 import { openWorkspace, removeWorkspace, RequestError, workspaceKey } from './api/workspaces';
@@ -105,9 +106,12 @@ function App() {
           setWorkspaceError('');
           setWorkspaceAttempt(workspaceAttempt + 1);
         }}>Retry</button>}</div>}
-        {page.path === '/' ? <Overview workspace={workspace} /> : page.path === '/data' ?
+        {page.path === '/' ? <Overview key={workspace?.id} workspace={workspace} /> : page.path === '/data' ?
           <Data workspace={workspace} restoring={restoring || resetting} onChange={useWorkspace} onBusy={setLoadingData} /> : page.path === '/forecasts' ?
-          <Forecasts key={workspace?.id} workspace={workspace} restoring={restoring} /> : <>
+          <Forecasts key={workspace?.id} workspace={workspace} restoring={restoring} /> :
+          page.path === '/replenishment' || page.path === '/scenario-lab' || page.path === '/benchmark' ?
+          <InventoryPage key={`${page.path}/${workspace?.id}`} workspace={workspace} restoring={restoring}
+            page={page.path === '/replenishment' ? 'plan' : page.path === '/scenario-lab' ? 'scenario' : 'benchmark'} /> : <>
           <div className="heading"><div><h1>{page.title}</h1><p>{page.description}</p></div></div>
           <section className="card detail">
             <span className="tile"><page.icon size={21} /></span>
@@ -115,7 +119,12 @@ function App() {
               <h2>System status</h2>
               <p>{status ? `API version ${status.health.version}. ${status.readiness.message}` : connection}</p>
               <h2>Demand and inventory</h2>
-              <p>Recorded sales can undercount demand when an item is out of stock. Forecast intervals describe daily uncertainty. Replenishment decisions require cumulative demand over lead time and the review period.</p>
+              <p>Recorded sales can undercount demand when an item is out of stock. Forecast intervals describe daily uncertainty. Replenishment targets use cumulative demand from seeded paths over lead time plus the review period.</p>
+              <h2>Inventory policy</h2>
+              <p>Inventory position includes on-hand stock and outstanding inbound. The order-up-to target is the selected quantile of protection-period demand. CP-SAT allocates whole units within budget and receiving limits.</p>
+              <h2>Simulation and evidence</h2>
+              <p>Each day receives dated orders before serving demand. Comparisons share demand paths and operating assumptions. Simulated outcomes are conditional, and cycle service and fill rate measure different outcomes.</p>
+              <p><a className="text-link" href="https://github.com/StarAv18/StockPilot/tree/main/learning">Learning handbook and reproducibility notes</a></p>
             </> : <>
               <h2>Waiting for inputs</h2>
               <p>{page.next}</p>

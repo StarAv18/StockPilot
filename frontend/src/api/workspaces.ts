@@ -1,3 +1,4 @@
+import type { Dashboard, Plan, PlanInputs, Policy, Simulation, SimulationInputs } from '../types/inventory';
 import type { CsvIssue, ForecastResult, SeriesDetail, SeriesInfo, Workspace } from '../types/workspace';
 
 const base = '/api/v1/workspaces';
@@ -48,4 +49,26 @@ export function getForecast(id: string, series: SeriesInfo, horizon: number, sig
     body: JSON.stringify({ sku_ids: [series.sku_id], location_id: series.location_id, horizon }),
     signal,
   });
+}
+
+export function calculatePlan(id: string, inputs: PlanInputs, signal: AbortSignal) {
+  return request<Plan>(`/${encodeURIComponent(id)}/plan`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(inputs), signal,
+  });
+}
+
+export function simulateInventory(id: string, inputs: SimulationInputs, policy: Policy | null, signal: AbortSignal) {
+  const route = policy ? 'simulate' : 'benchmark';
+  return request<Simulation>(`/${encodeURIComponent(id)}/${route}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(policy ? { ...inputs, policy } : inputs), signal,
+  });
+}
+
+export function inventoryDashboard(id: string, signal: AbortSignal) {
+  return request<Dashboard>(`/${encodeURIComponent(id)}/dashboard`, { signal });
+}
+
+export function runExport(id: string, runId: string) {
+  return `${base}/${encodeURIComponent(id)}/export?${new URLSearchParams({ run_id: runId })}`;
 }

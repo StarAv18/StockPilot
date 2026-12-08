@@ -4,6 +4,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
 from app.api.workspaces import WorkspaceError, router, workspace_error
@@ -23,7 +24,15 @@ def create_app(dist: Path | None = None, forecast_path: str | None = None) -> Fa
     api.state.workspaces = WorkspaceStore()
     api.state.upload_slots = asyncio.Semaphore(2)
     api.add_exception_handler(WorkspaceError, workspace_error)
+
+    @api.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, error: RequestValidationError):
+        details = [{"field": ".".join(map(str, issue["loc"])), "message": issue["msg"]}
+                   for issue in error.errors()]
+        return workspace_error(request, WorkspaceError(422, "invalid_request", "Check the request fields.", details))
+
     api.state.forecast_slots = asyncio.Semaphore(1)
+    api.state.inventory_slots = asyncio.Semaphore(1)
     api.state.forecast_artifact = ForecastArtifact.load(forecast_path)
     api.include_router(router)
     dist = (dist or Path(os.getenv("STOCKPILOT_DIST", "/app/frontend/dist"))).resolve()

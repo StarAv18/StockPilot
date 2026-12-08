@@ -12,6 +12,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm 
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 COPY --chown=10001:10001 backend/app ./app
+ARG STOCKPILOT_BUILD_REVISION
+RUN STOCKPILOT_BUILD_REVISION="$STOCKPILOT_BUILD_REVISION" python -m app.forecasting.training --output /app/forecast/demo.json \
+    && chmod 644 /app/forecast/demo.json
+ENV STOCKPILOT_FORECAST_ARTIFACT=/app/forecast/demo.json
 COPY --from=frontend --chown=10001:10001 /build/dist ./frontend/dist
 USER 10001
 EXPOSE 8000

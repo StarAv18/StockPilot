@@ -71,3 +71,19 @@ STOCKPILOT_FORECAST_ARTIFACT=../data/processed/forecast/demo.json \
 Load the demo on Data, then open Forecasts and select a SKU/location and a 7-, 14-, or 28-day horizon. The API applies the configured LightGBM artifact to the matching demo input hash. With no matching artifact, the API uses seasonal naive with empirical intervals when history permits. The readiness endpoint returns 200 with a loaded offline artifact and 503 without one. Use /health for the platform liveness probe.
 
 For authorized local M5 evaluation after preprocessing, add `--sales ../data/processed/m5/m5_sales.csv` and use a separate output such as `../data/processed/forecast/m5.json`. The M5 workflow defaults to v1, which had lower holdout error on the authorized sample. Set `--model-version direct-quantile-v2` to reproduce the M5 comparison. Keep M5 data and artifacts local. The JSON bundle contains the LightGBM model texts, model card and per-lead metrics. The [Day 3 chapter](learning/DAY_03.md) documents the split, results and limitations.
+
+## Inventory workflow
+
+1. Load the synthetic demo or upload sales and an operations CSV.
+2. Review the 7-, 14-, or 28-day forecast.
+3. Enter your per-review purchase budget and receiving volume. Solve and inspect the projected service, constraint use and order quantities.
+4. Compare base and stress conditions in Scenario Lab. Run a matched policy comparison in Benchmark and export any completed run as CSV.
+
+Use sample or non-confidential data. Sessions and runs expire after one hour and reset on service restart. Operational inputs are required for a plan. The model supports protection periods up to 28 days. Receiving volume is an order-batch limit. Dated receiving breaches are reported separately. Operating cost excludes purchase outlay.
+
+```sh
+docker build -t stockpilot .
+docker run --rm -p 8000:8000 stockpilot
+```
+
+This image includes a synthetic forecast artifact. `/health` and `/ready` both return 200 after startup. The local backend without a configured artifact still supports seasonal forecasting and returns 503 from `/ready`. Follow the [learning handbook](learning/MASTER_HANDBOOK.md) for the equations, test evidence, and demonstration.

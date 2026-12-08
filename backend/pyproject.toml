@@ -6,6 +6,7 @@ dependencies = [
     "fastapi",
     "lightgbm>=4.6,<5",
     "numpy>=2,<3",
+    "ortools>=9.14,<10",
     "python-multipart>=0.0.34",
     "uvicorn",
 ]

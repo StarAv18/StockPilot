@@ -22,10 +22,10 @@ jobs:
         working-directory: frontend
         env:
           STOCKPILOT_FORECAST_ARTIFACT: ${{ github.workspace }}/data/processed/forecast/demo.json
-      - run: docker build -t stockpilot .
+      - run: docker build --build-arg STOCKPILOT_BUILD_REVISION="$GITHUB_SHA" -t stockpilot .
       - run: |
           docker run -d --rm --name stockpilot-smoke -p 127.0.0.1:8000:8000 stockpilot
           trap 'docker logs stockpilot-smoke; docker stop stockpilot-smoke' EXIT
           curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:8000/health
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)" = 503
+          curl -fsS http://127.0.0.1:8000/ready | grep -F '"forecast_artifacts":"available"'
           curl -fsS http://127.0.0.1:8000/forecasts | grep -F '<title>StockPilot</title>'

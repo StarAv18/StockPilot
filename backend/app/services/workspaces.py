@@ -1,8 +1,10 @@
-from dataclasses import dataclass
+from collections import deque
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from secrets import token_urlsafe
 from time import monotonic
 
+from app.schemas.inventory import PlanResult, SimulationResult
 from app.schemas.workspace import Operations, SalesRow, Summary
 from app.services.sales import describe
 
@@ -19,6 +21,8 @@ class Workspace:
     summary: Summary
     rows: dict[tuple[str, str], list[SalesRow]]
     operations: dict[tuple[str, str], Operations]
+    runs: dict[str, PlanResult | SimulationResult] = field(default_factory=dict)
+    run_attempts: deque[float] = field(default_factory=deque)
 
 
 class WorkspaceStore:

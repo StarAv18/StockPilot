@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -108,9 +109,16 @@ def train(rows, source, input_hash, output, version=VERSION):
         rounds, adjustment, candidates = fit_validation(models, validation_batch)
     validation = evaluate(models, validation_batch, rounds, adjustment)
     holdout = evaluate(models, matrices(histories, validation_end + DAY, end, version), rounds, adjustment)
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    commit = os.getenv("STOCKPILOT_BUILD_REVISION")
+    if not commit:
+        try:
+            commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            commit = None
+    code = hashlib.sha256(Path(__file__).read_bytes() + Path(__file__).with_name("features.py").read_bytes()).hexdigest()
     card = {
         "version": version, "source": source, "input_sha256": input_hash, "base_commit": commit,
+        "training_code_sha256": code,
         "train_end": str(train_end), "validation_end": str(validation_end), "test_end": str(end),
         "training_rows": len(y), "series_count": len(keys), "config": CONFIG, "rounds": rounds,
         "selection": "Fixed 45 rounds." if legacy else "Rounds selected by validation median MAE.",

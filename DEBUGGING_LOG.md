@@ -18,3 +18,9 @@
 - The first focused forecast browser capture could navigate before demo creation finished because it waited for text that was visible in the empty Data page. It now waits for the successful demo-loaded message. The rerun passed in both artifact and fallback modes.
 - A screenshot taken during chart animation showed only part of the historical line and forecast band. The chart now renders without draw animation, the browser check asserts that the forecast band is visible, and both viewport captures were regenerated.
 - The first Docker health attempt connected before Uvicorn was ready. The bounded readiness retry succeeded and the subsequent forecast request returned 28 LightGBM points.
+
+## Release integration
+
+- The first inventory UI build failed because React 19 requires an initial ref value. Initializing the controller ref to undefined fixed the type error. The final production build and Docker Chromium suite passed.
+- Vite's string proxy configuration used the target Host header, causing legitimate same-origin writes to fail. Preserving the incoming Host fixed demo creation; a separate cross-origin mutation still returned 403.
+- The first health probes raced container startup. The bounded retry recovered, and both readiness and the application smoke passed. Docker's aggregate memory view reported the shared machine limit, so the release records Uvicorn's process peak RSS separately.

@@ -54,3 +54,26 @@ Data demo, CSV validation, forecast training and evaluation, optimisation, simul
 - Retained `direct-quantile-v1` for M5. The v2 comparison increased held-out MAE from 0.670 to 0.694 and coverage from 90.3% to 91.1%, moving farther from the nominal 80%.
 - Verified 41 backend tests, three frontend unit tests, the production build, six browser checks, and the dedicated browser check against the calibrated demo artifact. Captures were regenerated with v2. CI now trains the synthetic model before the browser suite.
 - [Evaluation and reproduction notes](learning/DAY_03.md#model-revision--weekday-history-and-interval-adjustment)
+
+## Release candidate · Days 4–7
+
+| Check | Result |
+| --- | --- |
+| Locked backend pytest suite | 48 passed |
+| Frontend Vitest and TypeScript/Vite production build | 3 passed, build passed |
+| Chromium suite against the built Docker image | 7 passed |
+| Release container health and model readiness | HTTP 200 for both |
+| Default synthetic replenishment plan | CP-SAT OPTIMAL, 792 units, USD 10,000 purchase outlay, 2,686 receiving volume |
+| Default synthetic prospective benchmark | 8 matched paths × 28 days × 20 series. Proposed operating cost 2.15% lower, mean fill rate 46.7% versus 47.6% |
+| Container smoke timings | Plan 0.35 seconds, two-policy benchmark 0.78 seconds, export 0.004 seconds |
+| Container size and measured memory | Image 547,239,168 bytes. Uvicorn process peak RSS 161,948 KiB during the local smoke run |
+| Development proxy and origin checks | Vite same-origin demo creation succeeded. Cross-origin POST returned HTTP 403 |
+| GitHub Actions and public deployment | Pending public release authorization and hosted verification |
+
+The browser run covered demo data, artifact-backed Forecasts, Replenishment, Scenario Lab, Benchmark, export contents, session isolation, and a 390-pixel mobile viewport. Final reports distinguish the constrained order-batch limit from actual arrival-day capacity and empirical service estimates from guarantees.
+
+The existing Render endpoint responded to a read-only `/health` probe. This candidate has separate build, runtime and browser evidence. [Existing service](https://stockpilot-awxy.onrender.com)
+
+- [Desktop replenishment](docs/screenshots/replenishment.png)
+- [Mobile benchmark](docs/screenshots/benchmark-mobile.png)
+- [Reproduction and demonstration](learning/DAY_07.md)

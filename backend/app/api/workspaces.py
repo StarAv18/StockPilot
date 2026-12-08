@@ -1,5 +1,6 @@
 import asyncio
 import re
+from time import monotonic
 from secrets import token_urlsafe
 from urllib.parse import urlsplit
 
@@ -10,6 +11,9 @@ from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
 from app.forecasting.service import forecast_series
+from app.inventory.export import export_run
+from app.inventory.workflow import plan as build_plan, simulate
+from app.schemas.inventory import DashboardResult, PlanRequest, PlanResult, ScenarioRequest, SimulationRequest, SimulationResult
 from app.schemas.forecast import Evaluation, ForecastRequest, ForecastResponse
 from app.schemas.workspace import SeriesDetail, Summary
 from app.services.demo import SEED, demo_data
@@ -186,10 +190,7 @@ async def forecast(request: Request, workspace_id: str, inputs: ForecastRequest)
         raise WorkspaceError(404, "series_missing", "Requested series is unavailable in this workspace.")
     if len(keys) > 20:
         raise WorkspaceError(422, "too_many_series", "Forecast at most 20 series per request.")
-    artifact = request.app.state.forecast_artifact
-    if artifact and (artifact.card["source"] != item.summary.source or
-                     artifact.card["input_sha256"] != item.summary.input_hash):
-        artifact = None
+    artifact = matching_artifact(request, item)
 
     def compute():
         return [forecast_series(item.rows[key], key, inputs.horizon, artifact) for key in keys]
@@ -207,3 +208,82 @@ async def forecast(request: Request, workspace_id: str, inputs: ForecastRequest)
         source=item.summary.source, input_hash=item.summary.input_hash,
         horizon=inputs.horizon, series=results, evaluation=evaluation,
     )
+
+def matching_artifact(request, item):
+    artifact = request.app.state.forecast_artifact
+    if artifact and artifact.card["source"] == item.summary.source and (
+        artifact.card["input_sha256"] == item.summary.input_hash
+    ):
+        return artifact
+    return None
+
+
+async def inventory_run(request, workspace_id, config, operation, model, policies=()):
+    check_origin(request)
+    item = owned(request, workspace_id)
+    artifact = matching_artifact(request, item)
+    slots = request.app.state.inventory_slots
+    if slots.locked():
+        raise WorkspaceError(429, "inventory_busy", "Inventory computation is busy. Try again shortly.")
+    now = monotonic()
+    while item.run_attempts and item.run_attempts[0] <= now - 60:
+        item.run_attempts.popleft()
+    if len(item.run_attempts) >= 12:
+        raise WorkspaceError(429, "inventory_rate_limit", "Run at most 12 inventory calculations per workspace per minute.")
+    item.run_attempts.append(now)
+    async with slots:
+        try:
+            inputs = (item, config, artifact, policies) if policies else (item, config, artifact)
+            result = await run_in_threadpool(operation, *inputs)
+        except ValueError as error:
+            raise WorkspaceError(422, "invalid_inventory_inputs", str(error)) from None
+    if owned(request, workspace_id) is not item:
+        raise WorkspaceError(404, "workspace_missing", "Workspace expired or unavailable.")
+    run = model(
+        **result, run_id=token_urlsafe(18), source=item.summary.source,
+        input_hash=item.summary.input_hash, currency=item.summary.currency, config=config,
+    )
+    if len(item.runs) >= 8:
+        del item.runs[next(iter(item.runs))]
+    item.runs[run.run_id] = run
+    return run
+
+
+@router.post("/{workspace_id}/plan", response_model=PlanResult)
+async def plan_workspace(request: Request, workspace_id: str, config: PlanRequest):
+    return await inventory_run(request, workspace_id, config, build_plan, PlanResult)
+
+
+@router.post("/{workspace_id}/simulate", response_model=SimulationResult)
+async def simulate_workspace(request: Request, workspace_id: str, config: ScenarioRequest):
+    return await inventory_run(request, workspace_id, config, simulate, SimulationResult, (config.policy,))
+
+
+@router.post("/{workspace_id}/benchmark", response_model=SimulationResult)
+async def benchmark_workspace(request: Request, workspace_id: str, config: SimulationRequest):
+    return await inventory_run(request, workspace_id, config, simulate, SimulationResult, ("seasonal", "probabilistic"))
+
+
+@router.get("/{workspace_id}/export")
+async def export_workspace(request: Request, workspace_id: str, run_id: str = Query(min_length=1, max_length=40)):
+    item = owned(request, workspace_id)
+    run = item.runs.get(run_id)
+    if run is None:
+        raise WorkspaceError(404, "run_missing", "Run expired or unavailable. Calculate a new result to export.")
+    return Response(export_run(run), media_type="text/csv", headers={
+        "Content-Disposition": 'attachment; filename="stockpilot-run.csv"',
+        "X-Content-Type-Options": "nosniff",
+    })
+
+
+@router.get("/{workspace_id}/dashboard", response_model=DashboardResult)
+async def workspace_dashboard(request: Request, workspace_id: str):
+    item = owned(request, workspace_id)
+    recent = tuple(reversed(item.runs.values()))
+    return {
+        "inventory_value": sum(row.on_hand * row.unit_purchase_cost for row in item.operations.values())
+        if item.operations else None,
+        "plan": next((run for run in recent if isinstance(run, PlanResult)), None),
+        "comparison": next((run for run in recent if isinstance(run, SimulationResult)
+                            and len(run.policies) == 2), None),
+    }
