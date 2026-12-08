@@ -77,3 +77,7 @@ The existing Render endpoint responded to a read-only `/health` probe. This cand
 - [Desktop replenishment](docs/screenshots/replenishment.png)
 - [Mobile benchmark](docs/screenshots/benchmark-mobile.png)
 - [Reproduction and demonstration](learning/DAY_07.md)
+
+### Release preflight
+
+The reusable HTTP smoke test passed against the local release candidate and is wired into Docker CI. It verifies the real forecast, hard purchase constraints, and both policies in the CSV export. Public `main` was at `cce94dd`; ancestry confirms that publication can use a fast-forward. Git tracks no files under `data/raw` or `data/processed`. The existing Render readiness probe timed out after 12 seconds. Hosted verification remains pending.

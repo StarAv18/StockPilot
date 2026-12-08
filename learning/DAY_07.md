@@ -31,3 +31,13 @@ The Docker image builds the TypeScript frontend and installs the pinned Python d
 - [Render Free service limits](https://render.com/docs/free)
 
 See [README](../README.md) for commands and [release evidence](../PROJECT_STATE.md) for test outcomes, model revision and deployment status.
+
+## Release preflight
+
+The [release smoke script](../scripts/smoke_release.py) checks a running deployment from a fresh cookie session. It requires a loaded v2 artifact and a valid 28-day demo forecast, checks the solver's budget and receiving bounds, verifies that the exported benchmark contains both policies, and deletes its temporary workspace. It runs against the Docker image in CI and can be reused against a deployed URL.
+
+```sh
+python3 scripts/smoke_release.py http://127.0.0.1:8000
+```
+
+The preflight passed against the local release image. Public `main` was at `cce94dd`, an ancestor of the release candidate. The candidate can advance that branch without rewriting history. The existing Render readiness request timed out after 12 seconds, so hosted readiness needs verification after an authorized release.
