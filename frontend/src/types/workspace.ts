@@ -97,6 +97,7 @@ export interface ForecastResult {
     source: string;
     train_end: string;
     validation_end: string;
+    interval_calibration: 'none' | 'validation residual adjustment';
     test_end: string;
     aggregate: ForecastMetrics;
     by_horizon: Record<string, ForecastMetrics>;

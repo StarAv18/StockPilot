@@ -69,7 +69,8 @@ export function Forecasts({ workspace, restoring }: { workspace?: Workspace; res
           </details>
           <details>
             <summary>Forecast methodology</summary>
-            <p>Version {forecast.version}. {evaluation ? `Training cutoff ${evaluation.train_end}. Negative values are clipped to zero and crossed quantiles are sorted.` :
+            <p>Version {forecast.version}. {evaluation ? `Training cutoff ${evaluation.train_end}. Negative values are clipped to zero and crossed quantiles are sorted.${evaluation.interval_calibration === 'validation residual adjustment'
+                ? ' The daily interval is adjusted using validation errors. The median stays fixed.' : ''}` :
               'Repeats the last observed week and estimates the interval using historical week-over-week errors. No held-out evaluation is reported for this workspace.'}</p>
             <p>Daily intervals describe marginal uncertainty. Stockouts can cause sales to understate demand.</p>
           </details>

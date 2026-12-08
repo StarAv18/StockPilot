@@ -9,25 +9,28 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 
-from app.forecasting.features import DAY, FEATURES, QUANTILES, supervised
+from app.forecasting.features import (
+    BASE_FEATURES, DAY, FEATURES, LEGACY_VERSION, QUANTILES, VERSION, adjust_interval, supervised,
+)
 from app.services.demo import demo_data
 from app.services.sales import parse_sales
 
-VERSION = "direct-quantile-v1"
 CONFIG = {
     "objective": "quantile", "num_threads": 2, "deterministic": True,
     "force_col_wise": True, "verbosity": -1, "seed": 42,
     "learning_rate": 0.1, "num_leaves": 15, "min_data_in_leaf": 40,
 }
-ROUNDS = 45
+LEGACY_ROUNDS = 45
+ROUND_CANDIDATES = (25, 45, 70, 100)
 
 
-def matrices(histories, start, end):
-    records = list(supervised(histories, start, end))
+def matrices(histories, start, end, version=VERSION):
+    records = list(supervised(histories, start, end, version))
     if not records:
         raise ValueError(f"No eligible rows in {start} through {end}")
     features, actual, naive, average = zip(*records)
-    return tuple(np.asarray(values) for values in (features, actual, naive, average))
+    dtype = np.float64 if version == LEGACY_VERSION else np.float32
+    return np.asarray(features, dtype=dtype), np.asarray(actual), np.asarray(naive), np.asarray(average)
 
 
 def scores(actual, predictions, naive, average):
@@ -45,10 +48,34 @@ def scores(actual, predictions, naive, average):
     }
 
 
-def evaluate(models, batch):
+def predict(models, features, rounds):
+    return np.column_stack([
+        model.predict(features, num_iteration=rounds, num_threads=2) for model in models
+    ])
+
+
+def ordered_predictions(raw):
+    return np.sort(np.maximum(0, raw), axis=1)
+
+
+def fit_validation(models, batch):
+    features, actual, _, _ = batch
+    ranked = []
+    for rounds in ROUND_CANDIDATES:
+        raw = predict(models, features, rounds)
+        median = ordered_predictions(raw)[:, 1]
+        ranked.append((float(np.mean(np.abs(actual - median))), rounds))
+    _, rounds = min(ranked)
+    intervals = ordered_predictions(predict(models, features, rounds))
+    errors = np.maximum(intervals[:, 0] - actual, actual - intervals[:, 2])
+    adjustment = float(np.quantile(errors, 0.8, method="higher"))
+    return rounds, adjustment, {str(count): mae for mae, count in ranked}
+
+
+def evaluate(models, batch, rounds, adjustment):
     features, actual, naive, average = batch
-    raw = np.column_stack([model.predict(features, num_threads=2) for model in models])
-    predicted = np.sort(np.maximum(0, raw), axis=1)
+    raw = predict(models, features, rounds)
+    predicted = np.asarray([adjust_interval(row, adjustment) for row in ordered_predictions(raw)])
     by_horizon = {}
     for horizon in range(1, 29):
         mask = features[:, 1] == horizon
@@ -61,30 +88,41 @@ def evaluate(models, batch):
     }
 
 
-def train(rows, source, input_hash, output):
+def train(rows, source, input_hash, output, version=VERSION):
     keys = sorted(rows)
     histories = [{row.date: row.units_sold for row in rows[key]} for key in keys]
     start = min(map(min, histories))
     end = max(map(max, histories))
     train_end = end - 56 * DAY
     validation_end = end - 28 * DAY
-    x, y, _, _ = matrices(histories, start, train_end)
-    training = lgb.Dataset(x, label=y, feature_name=FEATURES, categorical_feature=["series"])
-    models = [lgb.train({**CONFIG, "alpha": q}, training, num_boost_round=ROUNDS) for q in QUANTILES]
-    validation = evaluate(models, matrices(histories, train_end + DAY, validation_end))
-    holdout = evaluate(models, matrices(histories, validation_end + DAY, end))
+    legacy = version == LEGACY_VERSION
+    x, y, _, _ = matrices(histories, start, train_end, version)
+    feature_names = BASE_FEATURES if legacy else FEATURES
+    training = lgb.Dataset(x, label=y, feature_name=feature_names, categorical_feature=["series"])
+    max_rounds = LEGACY_ROUNDS if legacy else max(ROUND_CANDIDATES)
+    models = [lgb.train({**CONFIG, "alpha": q}, training, num_boost_round=max_rounds) for q in QUANTILES]
+    validation_batch = matrices(histories, train_end + DAY, validation_end, version)
+    if legacy:
+        rounds, adjustment, candidates = LEGACY_ROUNDS, 0.0, {}
+    else:
+        rounds, adjustment, candidates = fit_validation(models, validation_batch)
+    validation = evaluate(models, validation_batch, rounds, adjustment)
+    holdout = evaluate(models, matrices(histories, validation_end + DAY, end, version), rounds, adjustment)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     card = {
-        "version": VERSION, "source": source, "input_sha256": input_hash, "base_commit": commit,
+        "version": version, "source": source, "input_sha256": input_hash, "base_commit": commit,
         "train_end": str(train_end), "validation_end": str(validation_end), "test_end": str(end),
-        "training_rows": len(y), "series_count": len(keys), "config": CONFIG, "rounds": ROUNDS,
-        "selection": "Fixed configuration. Validation diagnostics only. Holdout scored after configuration was fixed.",
+        "training_rows": len(y), "series_count": len(keys), "config": CONFIG, "rounds": rounds,
+        "selection": "Fixed 45 rounds." if legacy else "Rounds selected by validation median MAE.",
+        "validation_mae_by_round": candidates,
+        "interval_adjustment": adjustment,
+        "interval_calibration": "none" if legacy else "validation residual adjustment",
         "limitations": "Observed sales can be censored by stockouts. Daily intervals are marginal. "
                        "Overlapping origins are dependent. Coverage is an empirical frequency.",
     }
     bundle = {
         "card": card, "series": keys, "metrics": {"validation": validation, "test": holdout},
-        "models": [model.model_to_string() for model in models],
+        "models": [model.model_to_string(num_iteration=rounds) for model in models],
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=output.parent, delete=False) as handle:
@@ -102,6 +140,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sales", type=Path, help="Canonical sales CSV. Omit for the seeded synthetic demo.")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--model-version", choices=(LEGACY_VERSION, VERSION),
+                        help="Override the default model version for the selected data source.")
     args = parser.parse_args()
     if args.sales:
         data = args.sales.read_bytes()
@@ -110,7 +150,8 @@ def main():
     else:
         rows, _, _, digest = demo_data()
         source = "Synthetic demo"
-    card, metrics = train(rows, source, digest, args.output)
+    version = args.model_version or (LEGACY_VERSION if args.sales else VERSION)
+    card, metrics = train(rows, source, digest, args.output, version)
     print(json.dumps({"model_card": card, "held_out": metrics}, indent=2))
 
 

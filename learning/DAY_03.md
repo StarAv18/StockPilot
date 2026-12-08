@@ -36,3 +36,22 @@ Other workspace inputs repeat the last seven calendar days. At least 14 observed
 A moving average is a useful point baseline but it ignores weekly seasonality. A model per series gives each product its own fit but loses information shared across similar series. Direct horizons avoid feeding predicted sales back as features, at the cost of a larger training matrix. For later inventory work, resampling contiguous out-of-sample residual blocks can preserve short-run dependence across daily errors. Summing daily percentiles would ignore that dependence. Demand path construction is the Day 4 milestone.
 
 See the [README](../README.md) for reproduction commands and [forecast tests](../backend/tests/test_forecast.py) for the leakage sentinel, chronological and quantile invariants, artifact round trip and session scoping.
+
+## Model revision · Weekday history and interval adjustment
+
+The v2 candidate adds five inputs to the direct-horizon model. For the target weekday it summarizes the four matching dates in the 28-day history by mean, most recent value, and standard deviation. It also counts recent zero-sales days and measures time since the last nonzero day, capped at 28. All five inputs stop at the forecast origin. These statistics let the model distinguish recurring weekday patterns from intermittent sales.
+
+For each dataset, the candidate used the same chronological splits and baseline rows as v1. The trainer compared 25, 45, 70, and 100 rounds using validation P50 MAE, then selected 100 rounds for both datasets. On the demo, intermediate validation MAE fell from 3.117 at 25 rounds to 2.792 at 100. Exploratory blends with seasonal naive or the trailing average had higher validation MAE and were dropped.
+
+The trainer adjusts the interval after ordering the quantiles. For observed sales `y`, lower prediction `L`, and upper prediction `U`, it computes `s = max(L - y, y - U)` for each validation target. The empirical 80th percentile of these scores determines a single signed adjustment applied to both endpoints, with clipping at zero and the median. For the synthetic demo the adjustment is approximately 0.915 units per endpoint. A preliminary interval of [2, 6] therefore becomes approximately [1.085, 6.915]. The median is preserved. On M5, the adjustment was zero. The validation windows overlap and outcomes are discrete, so this adjustment provides no distribution-free coverage guarantee.
+
+| Dataset and version | Test P50 MAE | Mean P10/P50/P90 pinball loss | Test coverage | Decision |
+| --- | ---: | ---: | ---: | --- |
+| Synthetic demo v1 | 3.051 | 1.007 | 72.9% | Reference |
+| Synthetic demo v2 | 2.909 | 0.937 | 80.8% | Adopt |
+| M5 v1 | 0.670 | 0.215 | 90.3% | Retain |
+| M5 v2 candidate | 0.694 | 0.219 | 91.1% | Reject |
+
+Demo aggregate MAE decreased 4.7% and mean pinball loss decreased 7.0%. Coverage moved closer to the nominal 80%. At lead 7, MAE moved from 3.089 to 2.867 on 440 predictions. At lead 14, it moved from 2.990 to 2.880 on 300. At lead 28, it rose from 2.764 to 2.873 on 20 predictions. M5 validation MAE improved slightly, from 0.711 to 0.709, but the candidate regressed on the historical holdout. These results reuse the previously reported holdout. The comparison is retrospective and supports the current release decision. Generalization to another period needs a fresh evaluation.
+
+The artifact records the selected rounds, validation scores, adjustment, input hash and version. Training and serving share feature construction and interval adjustment. Use `--model-version direct-quantile-v1` or `--model-version direct-quantile-v2` to reproduce either version on the same data. The [README](../README.md) documents the recommended defaults.

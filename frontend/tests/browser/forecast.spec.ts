@@ -14,7 +14,7 @@ test('demo forecast shows chart and responds to horizon changes', async ({ page 
   await expect(page.locator('details').filter({ hasText: 'Forecast values' }).getByRole('row')).toHaveCount(8);
   await page.getByText('Forecast methodology', { exact: true }).click();
   if (process.env.STOCKPILOT_FORECAST_ARTIFACT) {
-    await expect(page.getByText(/Version direct-quantile-v1/)).toBeVisible();
+    await expect(page.getByText(/Version direct-quantile-v[12]/)).toBeVisible();
     await expect(page.getByRole('region', { name: 'Held-out evaluation' })).toContainText('8,120');
     if (process.env.CAPTURE_SCREENSHOTS === '1') {
       await page.evaluate(() => window.scrollTo(0, 0));

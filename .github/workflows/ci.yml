@@ -16,8 +16,12 @@ jobs:
         working-directory: backend
       - run: npm ci && npm run test && npm run build
         working-directory: frontend
+      - run: uv run --locked python -m app.forecasting.training --output ../data/processed/forecast/demo.json
+        working-directory: backend
       - run: npx playwright install --with-deps chromium && npx playwright test
         working-directory: frontend
+        env:
+          STOCKPILOT_FORECAST_ARTIFACT: ${{ github.workspace }}/data/processed/forecast/demo.json
       - run: docker build -t stockpilot .
       - run: |
           docker run -d --rm --name stockpilot-smoke -p 127.0.0.1:8000:8000 stockpilot

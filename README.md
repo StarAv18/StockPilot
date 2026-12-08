@@ -59,7 +59,7 @@ Open **Data** and choose **Load demo** or upload a sales CSV and optional operat
 
 ## Forecasting milestone
 
-With Python 3.11 and the locked backend dependencies installed, train the seeded demo model offline. Set the artifact path before starting the API:
+With Python 3.11 and the locked backend dependencies installed, train the seeded demo model offline. The default demo model uses same-weekday history and intermittency features, validation-selected boosting rounds, and a validation-based interval adjustment. Set the artifact path before starting the API:
 
 ```sh
 cd backend
@@ -70,4 +70,4 @@ STOCKPILOT_FORECAST_ARTIFACT=../data/processed/forecast/demo.json \
 
 Load the demo on Data, then open Forecasts and select a SKU/location and a 7-, 14-, or 28-day horizon. The API applies the configured LightGBM artifact to the matching demo input hash. With no matching artifact, the API uses seasonal naive with empirical intervals when history permits. The readiness endpoint returns 200 with a loaded offline artifact and 503 without one. Use /health for the platform liveness probe.
 
-For authorized local M5 evaluation after preprocessing, add `--sales ../data/processed/m5/m5_sales.csv` and use a separate output such as `../data/processed/forecast/m5.json`. Keep M5 data and artifacts local. The JSON bundle contains the LightGBM model texts, model card and per-lead metrics. The [Day 3 chapter](learning/DAY_03.md) documents the split, results and limitations.
+For authorized local M5 evaluation after preprocessing, add `--sales ../data/processed/m5/m5_sales.csv` and use a separate output such as `../data/processed/forecast/m5.json`. The M5 workflow defaults to v1, which had lower holdout error on the authorized sample. Set `--model-version direct-quantile-v2` to reproduce the M5 comparison. Keep M5 data and artifacts local. The JSON bundle contains the LightGBM model texts, model card and per-lead metrics. The [Day 3 chapter](learning/DAY_03.md) documents the split, results and limitations.

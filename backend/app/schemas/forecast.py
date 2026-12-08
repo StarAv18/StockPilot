@@ -40,6 +40,7 @@ class Evaluation(BaseModel):
     source: str
     train_end: str
     validation_end: str
+    interval_calibration: Literal["none", "validation residual adjustment"] = "none"
     test_end: str
     aggregate: EvaluationMetrics
     by_horizon: dict[str, EvaluationMetrics]

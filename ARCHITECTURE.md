@@ -27,3 +27,5 @@ The Data and Overview routes share a historical chart. Missing observations prod
 ## Implemented on Day 3
 
 The offline trainer sends chronological sales windows and direct-lead features to three LightGBM quantile models, compares them against two baselines, and writes metrics and model provenance beside the serialized trees in a local JSON bundle. The runtime loads a configured artifact once. Session ownership and the source/hash match guard forecasts. Uploaded or unmatched histories fall back to seasonal naive with empirical residual intervals. The Forecasts page fetches recent observations and the requested leads in parallel.
+
+The demo uses the v2 forecast artifact, which adds target-weekday and intermittency features and an interval adjustment estimated during validation. The runtime selects the feature layout from the version stored in the bundle. Existing v1 artifacts remain loadable, and uploaded workspaces continue to use the seasonal fallback.

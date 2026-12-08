@@ -4,7 +4,7 @@ import numpy as np
 from fastapi.testclient import TestClient
 import pytest
 
-from app.forecasting.features import DAY, feature_row, ordered, seasonal, supervised
+from app.forecasting.features import DAY, LEGACY_VERSION, VERSION, adjust_interval, feature_row, ordered, seasonal, supervised
 from app.forecasting.service import ForecastArtifact, forecast_series
 from app.forecasting.training import train
 from app.main import create_app
@@ -28,6 +28,10 @@ def test_features_exclude_changed_future_and_use_exact_calendar_lags():
     before = feature_row(observed, origin, 28, 0)
     changed = {day: (9999 if day > origin else value) for day, value in observed.items()}
     assert before == feature_row(changed, origin, 28, 0)
+    same_weekday = [observed[origin - offset * DAY] for offset in (0, 7, 14, 21)]
+    assert before[13] == sum(same_weekday) / 4
+    assert before[14] == observed[origin]
+    assert len(feature_row(observed, origin, 28, 0, LEGACY_VERSION)) == 13
     assert before[5:9] == [observed[origin - (lag - 1) * DAY] for lag in (1, 7, 14, 28)]
     del changed[origin - DAY]
     assert feature_row(changed, origin, 28, 0) is None
@@ -48,6 +52,8 @@ def test_split_contains_only_labels_in_that_window():
 
 def test_quantile_order_and_deterministic_fallback():
     assert ordered([9, -3, 2]) == [0, 2, 9]
+    assert adjust_interval([1, 3, 4], 2) == (0, 3, 6)
+    assert adjust_interval([1, 3, 4], -4) == (3, 3, 3)
     forecast = forecast_series(rows(45), ("A", "X"), 28)
     assert forecast == forecast_series(rows(45), ("A", "X"), 28)
     assert len(forecast["points"]) == 28
@@ -58,20 +64,29 @@ def test_quantile_order_and_deterministic_fallback():
         forecast_series(rows(14), ("A", "X"), 7)
 
 
-def test_offline_model_round_trip_and_ready_status(tmp_path):
+@pytest.mark.parametrize("version", [LEGACY_VERSION, VERSION])
+def test_offline_model_round_trip_and_ready_status(tmp_path, version):
     path = tmp_path / "model.json"
     grouped = {("A", "X"): rows(105)}
-    card, metrics = train(grouped, "Synthetic demo", "fixture", path)
+    card, metrics = train(grouped, "Synthetic demo", "fixture", path, version)
     artifact = ForecastArtifact.load(str(path))
     assert artifact.card == card
     assert metrics["n"] == 406
     assert 0 <= metrics["coverage"] <= 1
     first = forecast_series(grouped[("A", "X")], ("A", "X"), 7, artifact)
     second_path = tmp_path / "repeat.json"
-    _, repeat_metrics = train(grouped, "Synthetic demo", "fixture", second_path)
+    _, repeat_metrics = train(grouped, "Synthetic demo", "fixture", second_path, version)
     assert metrics == repeat_metrics
     assert first == forecast_series(grouped[("A", "X")], ("A", "X"), 7, ForecastArtifact.load(str(second_path)))
     assert first["method"] == "LightGBM quantiles"
+    assert first["version"] == version
+    if version == VERSION:
+        artifact.interval_adjustment = 0.0
+        original = forecast_series(grouped[("A", "X")], ("A", "X"), 7, artifact)
+        for point, raw in zip(first["points"], original["points"]):
+            assert (point["p10"], point["p50"], point["p90"]) == adjust_interval(
+                (raw["p10"], raw["p50"], raw["p90"]), card["interval_adjustment"],
+            )
     assert TestClient(create_app(forecast_path=str(path))).get("/ready").status_code == 200
 
 

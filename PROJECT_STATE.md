@@ -47,3 +47,10 @@ Data demo, CSV validation, forecast training and evaluation, optimisation, simul
 - The Cloud CA Docker build passed. With a read-only synthetic artifact mounted, the container returned 200 from /health and /ready, served the Forecasts SPA route, and returned all 28 LightGBM forecast leads and held-out metrics.
 - Uploaded histories use seasonal naive with empirical residuals or receive an insufficient-history error. The current gate was verified locally. No Day 3 hosted CI or Render deployment was run.
 - [Evaluation methodology and reproduction](learning/DAY_03.md) · [Desktop](docs/screenshots/day-03-forecast-desktop.png) · [Mobile](docs/screenshots/day-03-forecast-mobile.png)
+
+### Day 3 model revision
+
+- Promoted `direct-quantile-v2` for the synthetic demo. On the existing 8,120-target holdout, P50 MAE fell from 3.051 to 2.909 and mean pinball loss from 1.007 to 0.937. Coverage moved from 72.9% to 80.8%. The 28-day lead had slightly higher MAE on 20 targets.
+- Retained `direct-quantile-v1` for M5. The v2 comparison increased held-out MAE from 0.670 to 0.694 and coverage from 90.3% to 91.1%, moving farther from the nominal 80%.
+- Verified 41 backend tests, three frontend unit tests, the production build, six browser checks, and the dedicated browser check against the calibrated demo artifact. Captures were regenerated with v2. CI now trains the synthetic model before the browser suite.
+- [Evaluation and reproduction notes](learning/DAY_03.md#model-revision--weekday-history-and-interval-adjustment)

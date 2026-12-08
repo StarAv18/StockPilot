@@ -1,9 +1,13 @@
 import json
 import logging
+from math import isfinite
 from pathlib import Path
 from statistics import quantiles
 
-from app.forecasting.features import DAY, feature_row, ordered, seasonal
+from app.forecasting.features import (
+    BASE_FEATURES, DAY, FEATURES, LEGACY_VERSION, VERSION, adjust_interval,
+    ordered, origin_features, seasonal, target_features,
+)
 
 
 class ForecastArtifact:
@@ -11,14 +15,20 @@ class ForecastArtifact:
         import lightgbm as lgb
 
         self.card = bundle["card"]
+        self.version = self.card["version"]
+        self.interval_adjustment = float(self.card.get("interval_adjustment", 0.0))
+        if self.version not in (LEGACY_VERSION, VERSION) or not isfinite(self.interval_adjustment):
+            raise ValueError("Unsupported forecast version or interval adjustment")
+        self.numpy_dtype = "float32" if self.version == VERSION else "float64"
         self.metrics = bundle["metrics"]["test"]
         self.series = {tuple(key): index for index, key in enumerate(bundle["series"])}
         try:
             self.models = [lgb.Booster(model_str=model) for model in bundle["models"]]
         except lgb.basic.LightGBMError as error:
             raise ValueError("Invalid forecast model") from error
-        if len(self.models) != 3:
-            raise ValueError("Expected three quantile models")
+        names = BASE_FEATURES if self.version == LEGACY_VERSION else FEATURES
+        if len(self.models) != 3 or any(model.feature_name() != names for model in self.models):
+            raise ValueError("Forecast model features do not match the version")
 
     @classmethod
     def load(cls, path: str | None):
@@ -35,11 +45,17 @@ def forecast_series(rows, key, horizon, artifact=None):
     history = {row.date: row.units_sold for row in rows}
     origin = max(history)
     index = artifact.series.get(key) if artifact else None
-    features = [feature_row(history, origin, step, index) for step in range(1, horizon + 1)]
-    if index is not None and features[0] is not None:
+    prepared = origin_features(history, origin, artifact.version) if index is not None else None
+    if prepared is not None:
+        import numpy as np
+
+        features = np.asarray(
+            [target_features(prepared, origin, step, index) for step in range(1, horizon + 1)],
+            dtype=artifact.numpy_dtype,
+        )
         columns = [model.predict(features, num_threads=1) for model in artifact.models]
-        values = [ordered(row) for row in zip(*columns)]
-        method, version = "LightGBM quantiles", artifact.card["version"]
+        values = [adjust_interval(ordered(row), artifact.interval_adjustment) for row in zip(*columns)]
+        method, version = "LightGBM quantiles", artifact.version
     else:
         residuals = []
         for day, value in history.items():
