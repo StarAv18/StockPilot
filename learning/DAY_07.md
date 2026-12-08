@@ -53,3 +53,5 @@ The existing Render service returned HTTP 503 from `/ready` with the older build
 Render now returns HTTP 200 for both liveness and model readiness. Its frontend asset names matched the verified release image. The public HTTPS smoke test passed with the synthetic demo, including a 28-day v2 forecast, an optimal 792-unit replenishment plan within the USD 10,000 budget, a stress scenario, a historical benchmark, and session-protected CSV export. A separate two-row dummy CSV uploaded successfully. A duplicate-row replacement returned 422 and preserved the valid workspace. All seven public routes served the application.
 
 The public-browser rerun was blocked in the Cloud test runner by proxy certificate trust in Chromium and profile startup in Firefox. The deployed HTTPS checks succeeded with certificate verification enabled. The release's Chromium suite had already passed in hosted CI. [Shareable StockPilot app](https://stockpilot-awxy.onrender.com)
+
+The [captioned walkthrough](../docs/stockpilot-demo.mp4) shows the synthetic demo from data loading through forecasting, replenishment, scenario testing, and benchmark CSV export.
