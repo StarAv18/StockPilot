@@ -2,7 +2,11 @@
 
 Predict demand. Quantify risk. Optimise inventory.
 
-The data milestone adds seeded demo sales, validated CSV workspaces and historical charts. Forecasting and inventory calculations are scheduled for later milestones. See [project status](PROJECT_STATE.md), [handoff](HANDOFF.md), and the [Day 1 learning chapter](learning/DAY_01.md).
+**[Open the live StockPilot app](https://stockpilot-awxy.onrender.com/)**
+
+Go to **Data → Load demo** to explore demand forecasts, replenishment plans, and inventory scenarios with sample data. The demo requires no account or API key.
+
+For implementation details and evaluation results, see the [project status](PROJECT_STATE.md) and [learning handbook](learning/MASTER_HANDBOOK.md).
 
 ## Run locally
 
