@@ -1,5 +1,8 @@
 import { Activity, ArrowUpRight, Boxes, ChartNoAxesCombined, CircleDollarSign, ShieldAlert } from 'lucide-react';
 
+import { SalesHistory } from '../components/SalesHistory';
+import type { Workspace } from '../types/workspace';
+
 const metrics = [
   { label: 'Inventory value', icon: Boxes, formula: 'On-hand units × unit purchase cost, summed across SKUs.' },
   { label: 'Projected fill rate', icon: Activity, formula: 'Simulated units fulfilled ÷ simulated units demanded.' },
@@ -7,7 +10,7 @@ const metrics = [
   { label: 'Simulated cost delta', icon: CircleDollarSign, formula: 'Proposed policy operating cost minus baseline cost over the same period.' },
 ];
 
-export function Overview() {
+export function Overview({ workspace }: { workspace?: Workspace }) {
   return <>
     <div className="heading">
       <div><h1>Overview</h1><p>Monitor demand, inventory risk and replenishment from one workspace.</p></div>
@@ -22,12 +25,12 @@ export function Overview() {
     </section>
     <div className="analysis-grid">
       <section className="card">
-        <div className="card-head"><h2>Demand outlook</h2><p>Historical sales and forecast intervals</p></div>
-        <div className="chart-empty">
+        <div className="card-head"><h2>Demand outlook</h2><p>{workspace ? 'Historical units sold by SKU and location' : 'Historical sales and forecast intervals'}</p></div>
+        {workspace ? <SalesHistory key={workspace.id} workspace={workspace} /> : <div className="chart-empty">
           <span className="tile"><ChartNoAxesCombined size={22} /></span>
           <strong>No sales history loaded</strong>
-          <p>A dataset and model run are needed to plot demand.</p>
-        </div>
+          <p>Load a dataset to plot historical sales.</p>
+        </div>}
       </section>
       <section className="card">
         <div className="card-head"><h2>Inventory risk</h2><p>SKU-level shortage exposure</p></div>

@@ -1,0 +1,3 @@
+date,sku_id,location_id,units_sold,selling_price,currency
+2025-01-01,SKU-001,LOC-1,12,9.50,USD
+2025-01-02,SKU-001,LOC-1,0,9.50,USD

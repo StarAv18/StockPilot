@@ -6,6 +6,9 @@ import './style.css';
 import { readStatus } from './api/status';
 import { navigation } from './components/navigation';
 import { Overview } from './pages/Overview';
+import { Data } from './pages/Data';
+import { openWorkspace, removeWorkspace, RequestError, workspaceKey } from './api/workspaces';
+import type { Workspace } from './types/workspace';
 
 function App() {
   const path = location.pathname.replace(/\/$/, '') || '/';
@@ -14,6 +17,58 @@ function App() {
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<Awaited<ReturnType<typeof readStatus>>>();
   const [error, setError] = useState(false);
+
+  const [workspace, setWorkspace] = useState<Workspace>();
+  const [savedId, setSavedId] = useState(() => sessionStorage.getItem(workspaceKey));
+  const [workspaceError, setWorkspaceError] = useState('');
+  const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
+  const [resetting, setResetting] = useState(false);
+  const [loadingData, setLoadingData] = useState(false);
+  const restoring = Boolean(savedId && workspace?.id !== savedId && !workspaceError);
+
+  useEffect(() => {
+    if (!savedId || workspace?.id === savedId) return;
+    const controller = new AbortController();
+    openWorkspace(savedId, AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]))
+      .then(next => {
+        if (!controller.signal.aborted) setWorkspace(next);
+      }, error => {
+        if (controller.signal.aborted) return;
+        if (error instanceof RequestError && error.status === 404) {
+          sessionStorage.removeItem(workspaceKey);
+          setSavedId(null);
+          setWorkspaceError('Workspace expired or unavailable. Load demo data or upload a CSV to continue.');
+        } else {
+          setWorkspaceError('Could not reconnect to the workspace.');
+        }
+      });
+    return () => controller.abort();
+  }, [savedId, workspace?.id, workspaceAttempt]);
+
+  function useWorkspace(next: Workspace) {
+    sessionStorage.setItem(workspaceKey, next.id);
+    setSavedId(next.id);
+    setWorkspace(next);
+    setWorkspaceError('');
+  }
+
+  async function resetWorkspace() {
+    if (!workspace || !window.confirm('Reset this workspace and clear its data?')) return;
+    setResetting(true);
+    try {
+      await removeWorkspace(workspace.id).catch(error => {
+        if (!(error instanceof RequestError && error.status === 404)) throw error;
+      });
+      sessionStorage.removeItem(workspaceKey);
+      setSavedId(null);
+      setWorkspace(undefined);
+      setWorkspaceError('');
+    } catch {
+      setWorkspaceError('Could not reset the workspace. Try again.');
+    } finally {
+      setResetting(false);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,13 +94,18 @@ function App() {
     <div className="shell">
       <header className="header">
         <div className="workspace"><button className="menu" onClick={() => drawer.current?.showModal()} aria-label="Open navigation"><Menu size={21} /></button>
-          <span>Workspace</span><span className="divider">/</span><strong>No data loaded</strong></div>
-        <div className="status" role="status"><Circle size={8} fill="currentColor" className={status ? 'online' : ''} />{connection}
+          <span>Workspace</span><span className="divider">/</span><strong>{workspace?.source ?? (restoring ? 'Loading data…' : 'No data loaded')}</strong></div>
+        <div className="header-actions">{workspace && <button className="reset" disabled={resetting || loadingData} onClick={() => void resetWorkspace()}>{resetting ? 'Resetting…' : 'Reset'}</button>}<div className="status" role="status"><Circle size={8} fill="currentColor" className={status ? 'online' : ''} />{connection}
           {error && <button onClick={() => { setError(false); setAttempt(attempt + 1); }} aria-label="Retry API check"><RefreshCw size={15} /></button>}
-        </div>
+        </div></div>
       </header>
       <main id="main" tabIndex={-1}>
-        {page.path === '/' ? <Overview /> : <>
+        {workspaceError && <div className="message error" role="alert">{workspaceError} {savedId && !workspace && <button onClick={() => {
+          setWorkspaceError('');
+          setWorkspaceAttempt(workspaceAttempt + 1);
+        }}>Retry</button>}</div>}
+        {page.path === '/' ? <Overview workspace={workspace} /> : page.path === '/data' ?
+          <Data workspace={workspace} restoring={restoring || resetting} onChange={useWorkspace} onBusy={setLoadingData} /> : <>
           <div className="heading"><div><h1>{page.title}</h1><p>{page.description}</p></div></div>
           <section className="card detail">
             <span className="tile"><page.icon size={21} /></span>
@@ -55,13 +115,13 @@ function App() {
               <h2>Demand and inventory</h2>
               <p>Recorded sales can undercount demand when an item is out of stock. Forecast intervals describe daily uncertainty. Replenishment decisions require cumulative demand over lead time and the review period.</p>
             </> : <>
-              <h2>{page.path === '/data' ? 'Data setup' : 'Waiting for inputs'}</h2>
+              <h2>Waiting for inputs</h2>
               <p>{page.next}</p>
-              <a className="text-link" href={page.path === '/data' ? '/methodology' : '/data'}>{page.path === '/data' ? 'View methodology' : 'View data setup'} <ArrowRight size={15} /></a>
+              <a className="text-link" href="/data">View data setup <ArrowRight size={15} /></a>
             </>}
           </section>
         </>}
-        <footer>Source: none <span>·</span> As of: unavailable</footer>
+        <footer>Source: {workspace?.source ?? 'none'} <span>·</span> As of: {workspace?.end_date ?? 'unavailable'}</footer>
       </main>
     </div>
   </>;

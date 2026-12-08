@@ -2,7 +2,7 @@
 
 Predict demand. Quantify risk. Optimise inventory.
 
-Day 1 delivers a responsive inventory dashboard shell with a live FastAPI status check. Workspace-backed calculations begin in later milestones. See [project status](PROJECT_STATE.md), [handoff](HANDOFF.md), and the [Day 1 learning chapter](learning/DAY_01.md).
+The data milestone adds seeded demo sales, validated CSV workspaces and historical charts. Forecasting and inventory calculations are scheduled for later milestones. See [project status](PROJECT_STATE.md), [handoff](HANDOFF.md), and the [Day 1 learning chapter](learning/DAY_01.md).
 
 ## Run locally
 
@@ -50,3 +50,9 @@ docker --host unix:///var/run/docker.sock build \
     --secret id=proxy_ca,src=/etc/ssl/certs/ca-certificates.crt -t stockpilot .
 docker --host unix:///var/run/docker.sock run --rm -p 3000:8000 stockpilot
 ```
+
+## Data milestone
+
+Open **Data** and choose **Load demo** or upload a sales CSV and optional operations CSV. The [data dictionary](data/README.md) documents both schemas, the synthetic generator and local M5 preprocessing. Workspaces expire after one hour and are scoped to the browser session.
+
+[Day 2 desktop screenshot](docs/screenshots/day-02-data-desktop.png) · [Day 2 mobile screenshot](docs/screenshots/day-02-data-mobile.png) · [Day 2 learning chapter](learning/DAY_02.md)

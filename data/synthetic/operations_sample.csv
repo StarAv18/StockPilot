@@ -1,0 +1,2 @@
+sku_id,location_id,on_hand,inbound,inbound_arrival_date,backorders,lead_time_days,review_period_days,unit_purchase_cost,holding_cost_per_unit_day,shortage_cost_per_unit,fixed_order_cost,unit_volume,target_cycle_service_level
+SKU-001,LOC-1,20,0,,0,3,7,4,0.01,8,5,1,0.95

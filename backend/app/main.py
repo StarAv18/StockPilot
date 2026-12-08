@@ -1,3 +1,4 @@
+import asyncio
 import os
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -5,6 +6,8 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 
+from app.api.workspaces import WorkspaceError, router, workspace_error
+from app.services.workspaces import WorkspaceStore
 from app.schemas.status import Health, Readiness
 
 APP_ROUTES = {"", "data", "forecasts", "replenishment", "scenario-lab", "benchmark", "methodology"}
@@ -16,6 +19,10 @@ def create_app(dist: Path | None = None) -> FastAPI:
     except PackageNotFoundError:
         app_version = "0.1.0"
     api = FastAPI(title="StockPilot", version=app_version)
+    api.state.workspaces = WorkspaceStore()
+    api.state.upload_slots = asyncio.Semaphore(2)
+    api.add_exception_handler(WorkspaceError, workspace_error)
+    api.include_router(router)
     dist = (dist or Path(os.getenv("STOCKPILOT_DIST", "/app/frontend/dist"))).resolve()
 
     @api.get("/health", response_model=Health)
@@ -50,6 +57,8 @@ def create_app(dist: Path | None = None) -> FastAPI:
         request.state.request_id = uuid4().hex
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
+        if request.url.path.startswith("/api/v1/workspaces"):
+            response.headers["Cache-Control"] = "no-store"
         return response
 
     return api

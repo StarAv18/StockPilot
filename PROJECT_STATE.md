@@ -27,5 +27,14 @@ Data demo, CSV validation, forecast training and evaluation, optimisation, simul
 
 - Source repository [StarAv18/StockPilot](https://github.com/StarAv18/StockPilot). See [GitHub Actions](https://github.com/StarAv18/StockPilot/actions) for the exact status and logs of each commit.
 - The first Render deployment reached live on the Free plan at [stockpilot-awxy.onrender.com](https://stockpilot-awxy.onrender.com). The deployed commit was `1651cf8fabf8fe61faf07dab2c36369cc099b57a` and public GET /health returned HTTP 200 with version 0.1.0.
-- The Render connector uses a TCP platform probe by default. Set Health Check Path to /health in the service settings to use the HTTP platform probe declared in render.yaml.
+- The existing Render service uses an HTTP platform probe at /health through the manually synced Blueprint. Deployment commit `201a281` reached live and passed the public probe.
 - Render Free can spin down when idle and has ephemeral storage. The application may take longer to respond on a cold start.
+
+## Day 2 gate
+
+- Day 1 entry checks passed. GitHub Actions run 48033376852 succeeded and the Render service had `/health` configured with a public 200 response.
+- The demo is explicitly synthetic. Seed 42 yields 3,600 observations for 20 series, 10 SKUs and two locations, with 180 consecutive days per series and 20 simulated operating-input rows. M5 remains gated by Kaggle credential and terms acceptance. Its local conversion was checked with reproducible fixtures, including missing prices and duplicate price-key rejection.
+- Canonical upload validation now covers sales and optional operations. Failed uploads retain the previous workspace. The Data and Overview pages render real historical observations by SKU and location. Workspace summaries show source, coverage and validation counts. A session cookie and workspace ID gate every read and delete.
+- `cd backend && uv run --locked python -m pytest` passed 34 checks. `cd frontend && npm ci && npm run test && npm run build` passed all three unit checks and built the production assets.
+- `cd frontend && CAPTURE_SCREENSHOTS=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npx playwright test` passed all five browser checks, including a second browser context's denied access, malformed replacement, template download, navigation, refresh, reset and mobile width.
+- Forecast artifacts remain unavailable. Day 3 is the next gated milestone.

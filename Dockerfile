@@ -14,4 +14,4 @@ COPY --chown=10001:10001 backend/app ./app
 COPY --from=frontend --chown=10001:10001 /build/dist ./frontend/dist
 USER 10001
 EXPOSE 8000
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port \"$PORT\" --workers 1"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port \"$PORT\" --workers 1 --no-access-log"]
