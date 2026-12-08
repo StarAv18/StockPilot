@@ -7,6 +7,7 @@ test('desktop routes and connected status', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('API connected');
   await expect(page.getByText('Not calculated')).toHaveCount(4);
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await expect(page.locator('.workspace-footer')).toContainText('Made by Aman Kumar IITD');
   if (process.env.CAPTURE_SCREENSHOTS) {
     await mkdir('../docs/screenshots', { recursive: true });
     await page.screenshot({ path: '../docs/screenshots/desktop.png' });

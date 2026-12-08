@@ -55,3 +55,18 @@ The trainer adjusts the interval after ordering the quantiles. For observed sale
 Demo aggregate MAE decreased 4.7% and mean pinball loss decreased 7.0%. Coverage moved closer to the nominal 80%. At lead 7, MAE moved from 3.089 to 2.867 on 440 predictions. At lead 14, it moved from 2.990 to 2.880 on 300. At lead 28, it rose from 2.764 to 2.873 on 20 predictions. M5 validation MAE improved slightly, from 0.711 to 0.709, but the candidate regressed on the historical holdout. These results reuse the previously reported holdout. The comparison is retrospective and supports the current release decision. Generalization to another period needs a fresh evaluation.
 
 The artifact records the selected rounds, validation scores, adjustment, input hash and version. Training and serving share feature construction and interval adjustment. Use `--model-version direct-quantile-v1` or `--model-version direct-quantile-v2` to reproduce either version on the same data. The [README](../README.md) documents the recommended defaults.
+
+## v3 · Synthetic training augmentation
+
+The v3 demo expands the training sample from 46,200 to 369,600 overlapping origin–lead rows. It keeps the feature set and LightGBM objectives fixed while adding independent synthetic trajectories from seeds 101, 103, 107, 109, 113, 127, and 131. For each seed, training ends before the 28-day validation window and the final 28-day evaluation window. The original demo validation window selects the boosting rounds. The greatest of the eight validation interval adjustments sets the final interval width.
+
+| Synthetic evaluation | v2 P50 MAE | v3 P50 MAE | v2 interval coverage | v3 interval coverage |
+| --- | ---: | ---: | ---: | ---: |
+| Demo seed 42, historical holdout | 2.909 | 2.785 | 80.8% | 78.5% |
+| Unseen seed 401 | 2.992 | 2.896 | 78.4% | 76.1% |
+| Unseen seed 409 | 3.010 | 2.850 | 79.1% | 79.2% |
+| Unseen seed 419 | 2.824 | 2.700 | 82.5% | 81.6% |
+
+The three unseen seeds averaged 2.942 units with v2 and 2.816 with v3, a 4.3% reduction. Mean demo pinball loss decreased from 0.937 to 0.880. Coverage worsened on seed 401 and on the original demo, so the nominal 80% intervals still require monitoring. The new seeds test the same generator distribution and do not establish an improvement on observed retail demand. M5 retains its v1 default. Uploaded datasets retain their existing fallback.
+
+The [training module](../backend/app/forecasting/training.py) records augmentation seeds, sample size, selected boosting rounds, interval adjustment and the training source hash in each model bundle. Use the documented training command with explicit v2 and v3 versions to reproduce the demo comparison.

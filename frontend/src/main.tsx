@@ -88,7 +88,7 @@ function App() {
 
   return <>
     <a className="skip" href="#main">Skip to content</a>
-    <aside className="sidebar">{brand}{links}<div className="sidebar-footer">Predict demand.<br />Quantify risk.<br />Optimise inventory.</div></aside>
+    <aside className="sidebar">{brand}{links}<div className="sidebar-footer">Made by <strong>Aman Kumar IITD</strong></div></aside>
     <dialog ref={drawer} aria-label="Navigation">
       <div className="drawer-top">{brand}<button onClick={() => drawer.current?.close()} aria-label="Close navigation">×</button></div>
       {links}
@@ -97,7 +97,7 @@ function App() {
       <header className="header">
         <div className="workspace"><button className="menu" onClick={() => drawer.current?.showModal()} aria-label="Open navigation"><Menu size={21} /></button>
           <span>Workspace</span><span className="divider">/</span><strong>{workspace?.source ?? (restoring ? 'Loading data…' : 'No data loaded')}</strong></div>
-        <div className="header-actions">{workspace && <button className="reset" disabled={resetting || loadingData} onClick={() => void resetWorkspace()}>{resetting ? 'Resetting…' : 'Reset'}</button>}<div className="status" role="status"><Circle size={8} fill="currentColor" className={status ? 'online' : ''} />{connection}
+        <div className="header-actions">{workspace && <button className="reset" disabled={resetting || loadingData} onClick={() => void resetWorkspace()}>{resetting ? 'Resetting…' : 'Reset'}</button>}<div className={`status${error ? " status-error" : status ? " status-connected" : ""}`} role="status"><Circle size={8} fill="currentColor" className={status ? 'online' : ''} />{connection}
           {error && <button onClick={() => { setError(false); setAttempt(attempt + 1); }} aria-label="Retry API check"><RefreshCw size={15} /></button>}
         </div></div>
       </header>
@@ -132,7 +132,10 @@ function App() {
             </>}
           </section>
         </>}
-        <footer>Source: {workspace?.source ?? 'none'} <span>·</span> As of: {workspace?.end_date ?? 'unavailable'}</footer>
+        <footer className="workspace-footer">
+          <p>Source: {workspace?.source ?? 'none'} <span>·</span> As of: {workspace?.end_date ?? 'unavailable'}</p>
+          <p className="creator-credit">Made by <strong>Aman Kumar IITD</strong></p>
+        </footer>
       </main>
     </div>
   </>;

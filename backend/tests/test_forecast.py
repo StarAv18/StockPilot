@@ -4,7 +4,7 @@ import numpy as np
 from fastapi.testclient import TestClient
 import pytest
 
-from app.forecasting.features import DAY, LEGACY_VERSION, VERSION, adjust_interval, feature_row, ordered, seasonal, supervised
+from app.forecasting.features import DAY, LEGACY_VERSION, V2_VERSION, VERSION, adjust_interval, feature_row, ordered, seasonal, supervised
 from app.forecasting.service import ForecastArtifact, forecast_series
 from app.forecasting.training import train
 from app.main import create_app
@@ -64,7 +64,7 @@ def test_quantile_order_and_deterministic_fallback():
         forecast_series(rows(14), ("A", "X"), 7)
 
 
-@pytest.mark.parametrize("version", [LEGACY_VERSION, VERSION])
+@pytest.mark.parametrize("version", [LEGACY_VERSION, V2_VERSION, VERSION])
 def test_offline_model_round_trip_and_ready_status(tmp_path, version):
     path = tmp_path / "model.json"
     grouped = {("A", "X"): rows(105)}

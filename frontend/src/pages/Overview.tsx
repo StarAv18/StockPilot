@@ -54,10 +54,16 @@ export function Overview({ workspace }: { workspace?: Workspace }) {
   ];
   const lead = outlook?.forecast.series[0];
   return <>
-    <div className="heading">
-      <div><h1>Overview</h1><p>Monitor demand, inventory risk and replenishment from one workspace.</p></div>
-      <a className="primary" href="/data">View data setup <ArrowUpRight size={16} /></a>
-    </div>
+    <section className="heading overview-hero" aria-labelledby="overview-title">
+      <div>
+        <h1 id="overview-title">Overview</h1>
+        <p>Plan inventory against forecast demand, service targets and purchase limits.</p>
+      </div>
+      <div className="overview-actions">
+        {workspace && <a className="overview-secondary" href="/forecasts">View forecasts <ArrowUpRight size={16} /></a>}
+        <a className="primary" href="/data">View data setup <ArrowUpRight size={16} /></a>
+      </div>
+    </section>
     <section className="metrics" aria-label="Inventory indicators">
       {metrics.map(({label, icon: Icon, formula}, index) => <article className="card metric" key={label}>
         <span className="tile"><Icon size={17} /></span>
@@ -70,9 +76,11 @@ export function Overview({ workspace }: { workspace?: Workspace }) {
       Seed {comparison.config.seed} · <a className="text-link" href="/benchmark">View benchmark</a></p>}
     <div className="analysis-grid">
       <section className="card">
-        <div className="card-head"><h2>Demand outlook</h2><p>{lead ? `${outlook?.history.series.sku_id} / ${outlook?.history.series.location_id} · 14-day forecast` : 'Historical sales and forecast intervals'}</p></div>
+        <div className="card-head outlook-header"><div><h2>Demand outlook</h2><p>{lead ? `${outlook?.history.series.sku_id} / ${outlook?.history.series.location_id} · 14-day forecast` : 'Historical sales and forecast intervals'}</p></div>
+          {lead && <a className="text-link" href="/forecasts">Forecasts <ArrowUpRight size={14} /></a>}
+        </div>
         {lead && outlook ? <Suspense fallback={<p>Loading forecast chart…</p>}>
-          <ForecastChart history={outlook.history.rows} points={lead.points} asOf={lead.as_of} />
+          <div className="overview-chart"><ForecastChart history={outlook.history.rows} points={lead.points} asOf={lead.as_of} /></div>
         </Suspense> : workspace ? <SalesHistory key={workspace.id} workspace={workspace} /> : <div className="chart-empty">
           <span className="tile"><ChartNoAxesCombined size={22} /></span>
           <strong>No sales history loaded</strong>
@@ -82,7 +90,7 @@ export function Overview({ workspace }: { workspace?: Workspace }) {
       <section className="card">
         <div className="card-head"><h2>Inventory risk</h2><p>SKU-level shortage exposure</p></div>
         {risks ? <div className="card-head">
-          {risks.length ? <ul>{risks.slice(0, 5).map(row => <li key={JSON.stringify([row.sku_id, row.location_id])}>
+          {risks.length ? <ul className="overview-list">{risks.slice(0, 5).map(row => <li key={JSON.stringify([row.sku_id, row.location_id])}>
             <a className="text-link" href="/replenishment">{row.sku_id} / {row.location_id}</a> · {(row.projected_service * 100).toFixed(0)}% projected
           </li>)}</ul> : <p>All projected service levels meet their targets.</p>}
         </div> : <div className="risk-empty"><span className="tile"><ShieldAlert size={19} /></span>
@@ -92,7 +100,7 @@ export function Overview({ workspace }: { workspace?: Workspace }) {
     <section className="card recommendations">
       <div className="card-head"><h2>Replenishment recommendations</h2><p>Purchase quantities ranked by inventory need</p></div>
       {orders ? <div className="card-head">
-        {orders.length ? <ul>{orders.map(row => <li key={JSON.stringify([row.sku_id, row.location_id])}>
+        {orders.length ? <ul className="overview-list">{orders.map(row => <li key={JSON.stringify([row.sku_id, row.location_id])}>
           <a className="text-link" href="/replenishment">{row.sku_id} / {row.location_id}</a> · {row.order} units
         </li>)}</ul> : <p>The latest plan recommends no orders.</p>}
       </div> : <p className="table-empty">Recommendations appear after a feasible plan is calculated.</p>}

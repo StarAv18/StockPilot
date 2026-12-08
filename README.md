@@ -59,7 +59,7 @@ Open **Data** and choose **Load demo** or upload a sales CSV and optional operat
 
 ## Forecasting milestone
 
-With Python 3.11 and the locked backend dependencies installed, train the seeded demo model offline. The default demo model uses same-weekday history and intermittency features, validation-selected boosting rounds, and a validation-based interval adjustment. Set the artifact path before starting the API:
+With Python 3.11 and the locked backend dependencies installed, train the seeded demo model offline. The default synthetic demo trains v3 on eight seeded trajectories. It uses same-weekday history and intermittency features and calibrates prediction intervals on the seed-specific validation windows. Include `--model-version direct-quantile-v2` to reproduce the previous demo model. Set the artifact path before starting the API:
 
 ```sh
 cd backend

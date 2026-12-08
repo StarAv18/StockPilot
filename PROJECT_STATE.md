@@ -85,3 +85,7 @@ The reusable HTTP smoke test passed against the local release candidate and is w
 ### GitHub release
 
 Public `main` advanced to `3b6f83b`. Hosted CI passed, including the Docker release smoke. Render still reported the older build's readiness response. Deployment and public end-to-end verification await access to the existing Render service. [Hosted CI](https://github.com/StarAv18/StockPilot/actions/runs/48072949976)
+
+### Interface refresh and demo v3
+
+The overview now highlights the next workspace action, the mobile layout retains the creator credit, and page controls, status indicators, tables and chart spacing share a revised visual treatment. Updated captures use synthetic data only. The v3 demo reduced holdout P50 MAE from 2.909 to 2.785 and mean pinball loss from 0.937 to 0.880. Across three unseen synthetic seeds, mean P50 MAE decreased from 2.942 to 2.816. Demo interval coverage decreased from 80.8% to 78.5%. M5 retains v1. [Evaluation notes](learning/DAY_03.md#v3--synthetic-training-augmentation)

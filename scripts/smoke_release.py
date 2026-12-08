@@ -18,6 +18,8 @@ def verify(base_url):
         with client.open(Request(base_url + path, data=body, headers=headers), timeout=30) as response:
             return response.read()
 
+    page = request("/").decode()
+    assert "/assets/" in page, "Frontend bundle unavailable"
     assert json.loads(request("/health"))["status"] == "ok", "Liveness check failed"
     assert json.loads(request("/ready"))["forecast_artifacts"] == "available", "Model unavailable"
     demo = json.loads(request("/api/v1/workspaces/demo", {}))
@@ -29,7 +31,7 @@ def verify(base_url):
             "sku_ids": [series["sku_id"]], "location_id": series["location_id"], "horizon": 28,
         }))
         prediction = forecast["series"][0]
-        assert prediction["version"] == "direct-quantile-v2", "Unexpected demo model"
+        assert prediction["version"] == "direct-quantile-v3", "Unexpected demo model"
         assert len(prediction["points"]) == 28 and forecast["evaluation"]["aggregate"]["n"] > 0
         config = {"budget": 10000, "capacity": 5000, "seed": 42}
         plan = json.loads(request(workspace + "/plan", config))

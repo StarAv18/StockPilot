@@ -6,7 +6,8 @@ LAGS = (1, 7, 14, 28)
 HORIZONS = (7, 14, 28)
 QUANTILES = (0.1, 0.5, 0.9)
 LEGACY_VERSION = "direct-quantile-v1"
-VERSION = "direct-quantile-v2"
+V2_VERSION = "direct-quantile-v2"
+VERSION = "direct-quantile-v3"
 BASE_FEATURES = [
     "series", "horizon", "weekday", "month", "day_of_month",
     "lag_1", "lag_7", "lag_14", "lag_28", "mean_7", "std_7", "mean_28", "std_28",

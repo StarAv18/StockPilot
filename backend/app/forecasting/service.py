@@ -5,7 +5,7 @@ from pathlib import Path
 from statistics import quantiles
 
 from app.forecasting.features import (
-    BASE_FEATURES, DAY, FEATURES, LEGACY_VERSION, VERSION, adjust_interval,
+    BASE_FEATURES, DAY, FEATURES, LEGACY_VERSION, V2_VERSION, VERSION, adjust_interval,
     ordered, origin_features, seasonal, target_features,
 )
 
@@ -17,9 +17,9 @@ class ForecastArtifact:
         self.card = bundle["card"]
         self.version = self.card["version"]
         self.interval_adjustment = float(self.card.get("interval_adjustment", 0.0))
-        if self.version not in (LEGACY_VERSION, VERSION) or not isfinite(self.interval_adjustment):
+        if self.version not in (LEGACY_VERSION, V2_VERSION, VERSION) or not isfinite(self.interval_adjustment):
             raise ValueError("Unsupported forecast version or interval adjustment")
-        self.numpy_dtype = "float32" if self.version == VERSION else "float64"
+        self.numpy_dtype = "float64" if self.version == LEGACY_VERSION else "float32"
         self.metrics = bundle["metrics"]["test"]
         self.series = {tuple(key): index for index, key in enumerate(bundle["series"])}
         try:
