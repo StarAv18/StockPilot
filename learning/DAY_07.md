@@ -47,3 +47,9 @@ The preflight passed against the local release image. Public `main` was at `cce9
 GitHub advanced `main` to release commit `3b6f83b` by fast-forward. The hosted workflow passed the backend, frontend, browser, Docker build, and release smoke checks in 1 minute 32 seconds. [GitHub Actions run](https://github.com/StarAv18/StockPilot/actions/runs/48072949976)
 
 The existing Render service returned HTTP 503 from `/ready` with the older build's unavailable-artifact response. A successful GitHub run verifies the release image on the CI runner. The live service must also pass the same smoke script after deployment. Render dashboard sign-in is required to inspect or trigger the rollout. [Render service](https://stockpilot-awxy.onrender.com)
+
+### Live acceptance check
+
+Render now returns HTTP 200 for both liveness and model readiness. Its frontend asset names matched the verified release image. The public HTTPS smoke test passed with the synthetic demo, including a 28-day v2 forecast, an optimal 792-unit replenishment plan within the USD 10,000 budget, a stress scenario, a historical benchmark, and session-protected CSV export. A separate two-row dummy CSV uploaded successfully. A duplicate-row replacement returned 422 and preserved the valid workspace. All seven public routes served the application.
+
+The public-browser rerun was blocked in the Cloud test runner by proxy certificate trust in Chromium and profile startup in Firefox. The deployed HTTPS checks succeeded with certificate verification enabled. The release's Chromium suite had already passed in hosted CI. [Shareable StockPilot app](https://stockpilot-awxy.onrender.com)
