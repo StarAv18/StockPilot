@@ -1,0 +1,27 @@
+name: Verify StockPilot
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.11
+      - run: uv sync --locked && uv run python -m pytest
+        working-directory: backend
+      - run: npm ci && npm run test && npm run build
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium && npx playwright test
+        working-directory: frontend
+      - run: docker build -t stockpilot .
+      - run: |
+          docker run -d --rm --name stockpilot-smoke -p 127.0.0.1:8000:8000 stockpilot
+          trap 'docker stop stockpilot-smoke' EXIT
+          curl --fail --retry 10 --retry-connrefused http://127.0.0.1:8000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)" = 503
+          curl -fsS http://127.0.0.1:8000/forecasts | grep -F '<title>StockPilot</title>'

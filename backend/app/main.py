@@ -1,0 +1,58 @@
+import os
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
+
+from app.schemas.status import Health, Readiness
+
+APP_ROUTES = {"", "data", "forecasts", "replenishment", "scenario-lab", "benchmark", "methodology"}
+
+
+def create_app(dist: Path | None = None) -> FastAPI:
+    try:
+        app_version = version("stockpilot")
+    except PackageNotFoundError:
+        app_version = "0.1.0"
+    api = FastAPI(title="StockPilot", version=app_version)
+    dist = (dist or Path(os.getenv("STOCKPILOT_DIST", "/app/frontend/dist"))).resolve()
+
+    @api.get("/health", response_model=Health)
+    @api.get("/api/v1/health", response_model=Health)
+    def health() -> Health:
+        return Health(version=app_version)
+
+    @api.get("/ready", response_model=Readiness, status_code=503)
+    @api.get("/api/v1/ready", response_model=Readiness, status_code=503)
+    def ready() -> Readiness:
+        return Readiness()
+
+    @api.get("/{path:path}", include_in_schema=False)
+    def frontend(path: str, request: Request):
+        candidate = (dist / path).resolve()
+        if path.split("/", 1)[0] != "api" and candidate.is_relative_to(dist):
+            if candidate.is_file():
+                return FileResponse(candidate)
+            index = dist / "index.html"
+            if path.rstrip("/") in APP_ROUTES and index.is_file():
+                return FileResponse(index)
+        return JSONResponse(
+            status_code=404,
+            content={"code": "not_found", "message": "Route not found.", "details": None,
+                     "request_id": request.state.request_id},
+        )
+
+    @api.middleware("http")
+    async def request_id(request: Request, call_next):
+        from uuid import uuid4
+
+        request.state.request_id = uuid4().hex
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
+
+    return api
+
+
+app = create_app()
