@@ -13,7 +13,7 @@ Implemented a seven-route responsive React shell, live typed health/readiness re
 
 Live status returns HTTP 200 and version 0.1.0. Readiness returns HTTP 503 until forecast artifacts become available. Browser tests confirmed direct links and all seven sidebar destinations, native mobile drawer keyboard interaction and no horizontal overflow at 390px, API failure and retry, and a JSON 404 for missing API routes.
 
-The repository has no connected remote and no configured Render credentials. The public Render health check and a hosted CI run are pending external setup. Data demo, CSV validation, forecast training and evaluation, optimisation, simulation, comparison and export are later milestones per SPRINT_PLAN.md.
+Data demo, CSV validation, forecast training and evaluation, optimisation, simulation, comparison and export are later milestones per SPRINT_PLAN.md.
 
 ## Runtime evidence
 
@@ -22,3 +22,10 @@ The repository has no connected remote and no configured Render credentials. The
 - `docker run -d --rm --name stockpilot-preview -p 3000:8000 stockpilot` served the built UI and healthy API. `curl` verified /health (200), /ready (503) and /forecasts (200 with the application title). The first probe raced startup and succeeded on retry.
 - `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npx playwright test` passed all three checks against the running container in 4.9 seconds.
 - Port 3000 is mapped to this workspace's owner-only Cloud preview.
+
+## Hosted verification
+
+- Source repository [StarAv18/StockPilot](https://github.com/StarAv18/StockPilot). See [GitHub Actions](https://github.com/StarAv18/StockPilot/actions) for the exact status and logs of each commit.
+- The first Render deployment reached live on the Free plan at [stockpilot-awxy.onrender.com](https://stockpilot-awxy.onrender.com). The deployed commit was `1651cf8fabf8fe61faf07dab2c36369cc099b57a` and public GET /health returned HTTP 200 with version 0.1.0.
+- The Render connector uses a TCP platform probe by default. Set Health Check Path to /health in the service settings to use the HTTP platform probe declared in render.yaml.
+- Render Free can spin down when idle and has ephemeral storage. The application may take longer to respond on a cold start.
