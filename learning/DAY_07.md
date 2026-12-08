@@ -41,3 +41,9 @@ python3 scripts/smoke_release.py http://127.0.0.1:8000
 ```
 
 The preflight passed against the local release image. Public `main` was at `cce94dd`, an ancestor of the release candidate. The candidate can advance that branch without rewriting history. The existing Render readiness request timed out after 12 seconds, so hosted readiness needs verification after an authorized release.
+
+## Hosted release verification
+
+GitHub advanced `main` to release commit `3b6f83b` by fast-forward. The hosted workflow passed the backend, frontend, browser, Docker build, and release smoke checks in 1 minute 32 seconds. [GitHub Actions run](https://github.com/StarAv18/StockPilot/actions/runs/48072949976)
+
+The existing Render service returned HTTP 503 from `/ready` with the older build's unavailable-artifact response. A successful GitHub run verifies the release image on the CI runner. The live service must also pass the same smoke script after deployment. Render dashboard sign-in is required to inspect or trigger the rollout. [Render service](https://stockpilot-awxy.onrender.com)

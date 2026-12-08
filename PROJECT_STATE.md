@@ -81,3 +81,7 @@ The existing Render endpoint responded to a read-only `/health` probe. This cand
 ### Release preflight
 
 The reusable HTTP smoke test passed against the local release candidate and is wired into Docker CI. It verifies the real forecast, hard purchase constraints, and both policies in the CSV export. Public `main` was at `cce94dd`; ancestry confirms that publication can use a fast-forward. Git tracks no files under `data/raw` or `data/processed`. The existing Render readiness probe timed out after 12 seconds. Hosted verification remains pending.
+
+### GitHub release
+
+Public `main` advanced to `3b6f83b`. Hosted CI passed, including the Docker release smoke. Render still reported the older build's readiness response. Deployment and public end-to-end verification await access to the existing Render service. [Hosted CI](https://github.com/StarAv18/StockPilot/actions/runs/48072949976)
