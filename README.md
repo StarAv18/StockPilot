@@ -2,7 +2,7 @@
 
 Predict demand. Quantify risk. Optimise inventory.
 
-**[Open the live StockPilot app](https://stockpilot-awxy.onrender.com/)** · [Watch the walkthrough (1:13)](docs/stockpilot-demo.mp4)
+**[Open the live StockPilot app](https://stockpilot-awxy.onrender.com/)** · [Download the walkthrough (MP4, 1:13)](https://raw.githubusercontent.com/StarAv18/StockPilot/main/docs/stockpilot-demo.mp4)
 
 Go to **Data → Load demo** to explore demand forecasts, replenishment plans, and inventory scenarios with sample data. The demo requires no account or API key.
 
